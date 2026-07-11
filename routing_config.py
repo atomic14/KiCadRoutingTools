@@ -73,6 +73,9 @@ class GridRouteConfig:
     routing_clearance_margin: float = 1.0  # Multiplier on track-via clearance (1.0 = minimum DRC)
     hole_to_hole_clearance: float = 0.2  # mm - minimum clearance between drill holes (edge to edge)
     board_edge_clearance: float = 0.0  # mm - clearance from board edge (0 = use track clearance)
+    # >= 0: block same-net SMD pads as via sites with this edge-to-edge clearance (mm),
+    # so the router can't drop a via in a pad (manufacturability). -1 = allow via-in-pad.
+    same_net_pad_via_clearance: float = -1.0
     max_turn_angle: float = 180.0  # Max cumulative turn angle (degrees) before reset, to prevent U-turns
     # Power-tap neck-down (issue #72): when a wide power-net tap edge fails,
     # retry it at the layer's default track width. The narrow neck extends

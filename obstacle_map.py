@@ -1258,25 +1258,35 @@ def add_same_net_via_clearance(obstacles: GridObstacleMap, pcb_data: PCBData,
 
 def add_same_net_pad_drill_via_clearance(obstacles: GridObstacleMap, pcb_data: PCBData,
                                           net_id: int, config: GridRouteConfig):
-    """Add via blocking near same-net pad drill holes (hole-to-hole clearance).
+    """Add via blocking near same-net pads.
 
-    This blocks via placement near through-hole pads on the same net,
-    enforcing manufacturing hole-to-hole clearance even within a single net.
-    New vias must maintain hole_to_hole_clearance from existing pad drill holes.
+    Through-hole pads: keep new vias a hole-to-hole clearance off the drill,
+    enforcing manufacturing hole-to-hole clearance even within a single net. The
+    pad center itself is NOT blocked - the router can use the existing through-hole
+    for a layer transition without placing a new via.
 
-    IMPORTANT: The pad center itself is NOT blocked - the router can use existing
-    through-hole pads for layer transitions without placing a new via. Only the
-    area around the pad (within clearance distance) is blocked for new vias.
+    SMD pads: when config.same_net_pad_via_clearance >= 0, block the pad copper
+    area (+ that edge-to-edge clearance) so the router can't drop a via inside a
+    same-net SMD pad (a via-in-pad, undesirable for fab/assembly). Off by default
+    (-1), preserving the prior via-in-pad-allowed behaviour.
     """
-    if config.hole_to_hole_clearance <= 0:
-        return
-
     coord = GridCoord(config.grid_step)
+    smd_clear = config.same_net_pad_via_clearance
 
     pads = pcb_data.pads_by_net.get(net_id, [])
     for pad in pads:
         if pad.drill <= 0:
-            continue  # SMD pad, no drill hole
+            # SMD pad: no drill, so no hole-to-hole rule — but optionally block the
+            # pad copper as a via site to keep vias out of the pad.
+            if smd_clear >= 0:
+                # Lazy import avoids an obstacle_map <-> plane_obstacle_builder cycle.
+                from plane_obstacle_builder import _add_pad_via_obstacle
+                _add_pad_via_obstacle(obstacles, pad, coord, config,
+                                      clearance_override=smd_clear)
+            continue
+
+        if config.hole_to_hole_clearance <= 0:
+            continue
 
         # Required center-to-center distance = (pad_drill/2) + (new_via_drill/2) + clearance
         # mm-distance test (not floored integer cells) so a via cannot land a

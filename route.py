@@ -162,6 +162,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                 routing_clearance_margin: float = 1.0,
                 hole_to_hole_clearance: float = 0.2,
                 board_edge_clearance: float = 0.0,
+                same_net_pad_via_clearance: float = -1.0,
                 vertical_attraction_radius: float = 1.0,
                 vertical_attraction_cost: float = 0.0,
                 ripped_route_avoidance_radius: float = 1.0,
@@ -332,6 +333,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
     config_kwargs['power_tap_neckdown'] = power_tap_neckdown
     config_kwargs['neckdown_length'] = neckdown_length
     config_kwargs['neckdown_taper_length'] = neckdown_taper_length
+    config_kwargs['same_net_pad_via_clearance'] = same_net_pad_via_clearance
     if direction_order is not None:
         config_kwargs['direction_order'] = direction_order
     if layer_widths:
@@ -1308,6 +1310,10 @@ For differential pair routing, use route_diff.py:
                         help=f"Minimum clearance between drill holes in mm (default: {defaults.HOLE_TO_HOLE_CLEARANCE})")
     parser.add_argument("--board-edge-clearance", type=float, default=defaults.BOARD_EDGE_CLEARANCE,
                         help=f"Clearance from board edge in mm (default: {defaults.BOARD_EDGE_CLEARANCE} = use track clearance)")
+    parser.add_argument("--same-net-pad-clearance", type=float, default=defaults.SAME_NET_PAD_CLEARANCE,
+                        help="Edge-to-edge clearance (mm) between vias and same-net SMD pads. "
+                             "-1 (default) allows via-in-pad; any value >= 0 forces vias outside "
+                             "same-net pads with that clearance.")
     parser.add_argument("--no-fix-drc-settings", action="store_true",
                         help="Do not adjust the output's .kicad_pro DRC constraints to match the "
                              "routed clearances/sizes afterwards (issue #160). By default the "
@@ -1505,6 +1511,7 @@ For differential pair routing, use route_diff.py:
                 routing_clearance_margin=args.routing_clearance_margin,
                 hole_to_hole_clearance=args.hole_to_hole_clearance,
                 board_edge_clearance=args.board_edge_clearance,
+                same_net_pad_via_clearance=args.same_net_pad_clearance,
                 vertical_attraction_radius=args.vertical_attraction_radius,
                 vertical_attraction_cost=args.vertical_attraction_cost,
                 ripped_route_avoidance_radius=args.ripped_route_avoidance_radius,
